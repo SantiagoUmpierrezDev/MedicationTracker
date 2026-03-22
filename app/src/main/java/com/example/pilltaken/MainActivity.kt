@@ -36,6 +36,11 @@ import com.example.pilltaken.ui.theme.PillTakenTheme
 import java.time.DayOfWeek
 import java.time.LocalDate
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 
 @OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
@@ -59,6 +64,7 @@ class MainActivity : ComponentActivity() {
                     MedicationScreen(
                         medications = viewModel.medications,
                         onAddMedication = { viewModel.addMedication(it) },
+                        onDeleteMedication = {viewModel.deleteMedication(it)},
                         onMarkTaken = { viewModel.markTaken(it) },
                         onUndo = { viewModel.undo(it) },
                         modifier = Modifier.padding(innerPadding)
@@ -73,6 +79,7 @@ class MainActivity : ComponentActivity() {
 fun MedicationScreen(
     medications: List<Medication>,
     onAddMedication: (Medication) -> Unit,
+    onDeleteMedication: (Medication) -> Unit,
     onMarkTaken: (Medication) -> Unit,
     onUndo: (Medication) -> Unit,
     modifier: Modifier = Modifier
@@ -101,12 +108,13 @@ fun MedicationScreen(
                 MedicationItem(
                     medication = pill,
                     onMarkTaken = { onMarkTaken(pill) },
+                    onDeleteMedication = { onDeleteMedication(pill) },
                     onUndo = { onUndo(pill) }
                 )
             }
 
-            Button(onClick = { showSheet = true }) {
-                Text("+")
+            IconButton(onClick = { showSheet = true }) {
+                Icon(Icons.Default.Add, contentDescription = "Add medication")
             }
 
             if (showSheet) {
@@ -129,6 +137,7 @@ fun MedicationScreen(
 @Composable
 fun MedicationItem(
     medication: Medication,
+    onDeleteMedication: () -> Unit,
     onMarkTaken: () -> Unit,
     onUndo: () -> Unit
 ) {
@@ -142,8 +151,13 @@ fun MedicationItem(
         DayOfWeek.SATURDAY -> Day.Saturday
         DayOfWeek.SUNDAY -> Day.Sunday
     }
+
     val takenToday = medication.lastTaken == today
     val isScheduledToday = todayDay in medication.scheduledDays
+
+    val scheduledDaysText = medication.scheduledDays
+        .joinToString(", ") { it.name }
+
     Column(
         modifier = Modifier
             .border(
@@ -153,12 +167,10 @@ fun MedicationItem(
             )
             .fillMaxWidth()
             .padding(15.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-
         Text(
-            text  = if (takenToday) {
+            text = if (takenToday) {
                 "You took your ${medication.name} medication today"
             } else if (!isScheduledToday) {
                 "${medication.name} is not scheduled today"
@@ -167,13 +179,38 @@ fun MedicationItem(
             },
             style = MaterialTheme.typography.bodyLarge
         )
-        if (!takenToday && isScheduledToday){
-            Button(onClick = onMarkTaken) {
-                Text("Mark as taken")
+
+        Text(
+            text = "Scheduled: $scheduledDaysText",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color.Gray
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (!takenToday && isScheduledToday) {
+                    Button(onClick = onMarkTaken) {
+                        Text("Mark as taken")
+                    }
+                } else if (takenToday) {
+                    Button(onClick = onUndo) {
+                        Text("Undo")
+                    }
+                }
             }
-        } else if (takenToday){
-            Button(onClick = onUndo) {
-                Text("Undo")
+
+            IconButton(onClick = onDeleteMedication) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = "Delete medication"
+                )
             }
         }
     }
@@ -318,6 +355,7 @@ fun MedicationScreenPreview() {
                 Medication(0,"VitaminC", listOf(Day.Friday), null)
             ),
             onAddMedication = {},
+            onDeleteMedication = {},
             onMarkTaken = {},
             onUndo = {}
         )

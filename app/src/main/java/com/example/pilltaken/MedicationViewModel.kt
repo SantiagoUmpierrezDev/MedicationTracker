@@ -33,6 +33,13 @@ class MedicationViewModel(
         }
     }
 
+    fun deleteMedication(medication: Medication) {
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.deleteMedication(medication)
+            medications = dao.getAllMedications()
+        }
+    }
+
     fun markTaken(medication: Medication) {
         viewModelScope.launch(Dispatchers.IO) {
             val updatedMedication = medication.copy(lastTaken = LocalDate.now())
